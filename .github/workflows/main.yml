@@ -16,7 +16,9 @@ jobs:
       - name: Publish Standalone Windows EXE
         shell: pwsh
         run: |
-          if (Test-Path "NikkiLink_Pro/NikkiLink_PC") { cd NikkiLink_Pro/NikkiLink_PC } else { cd NikkiLink_PC }
+          $proj = Get-ChildItem -Recurse -Filter "NikkiLink_PC.csproj" | Select-Object -First 1
+          if (-not $proj) { Write-Error "NikkiLink_PC.csproj not found!"; Get-ChildItem -Recurse -Depth 2; exit 1 }
+          Set-Location $proj.DirectoryName
           dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish_out
       - name: Upload NikkiLink_PC.exe
         uses: actions/upload-artifact@v4
@@ -37,7 +39,9 @@ jobs:
           gradle-version: 8.7
       - name: Build Android APK
         run: |
-          if [ -d "NikkiLink_Pro/NikkiLink_Android" ]; then cd NikkiLink_Pro/NikkiLink_Android; else cd NikkiLink_Android; fi
+          SETTINGS=$(find . -name "settings.gradle.kts" | head -n 1)
+          if [ -z "$SETTINGS" ]; then echo "settings.gradle.kts not found!"; find . -maxdepth 3; exit 1; fi
+          cd "$(dirname "$SETTINGS")"
           gradle assembleDebug
       - name: Upload NikkiLink_Android.apk
         uses: actions/upload-artifact@v4
