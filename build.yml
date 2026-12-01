@@ -1,0 +1,43 @@
+name: Build NikkiLink Apps (Windows EXE + Android APK)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish Standalone Windows EXE
+        working-directory: NikkiLink_PC
+        run: dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish_out
+      - name: Upload NikkiLink_PC.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: NikkiLink_Windows_EXE
+          path: NikkiLink_PC/publish_out/NikkiLink_PC.exe
+
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Build Android APK
+        working-directory: NikkiLink_Android
+        run: gradle assembleDebug
+      - name: Upload NikkiLink_Android.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: NikkiLink_Android_APK
+          path: NikkiLink_Android/app/build/outputs/apk/debug/app-debug.apk

@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">NikkiLink</string>
+    <string name="accessibility_desc">Allows your paired Windows 11 laptop to tap, swipe, type, and press navigation buttons on your phone.</string>
+</resources>

@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NikkiLink — PC Desktop App</title>
+  <style>
+    :root {
+      --bg: #07080d;
+      --surface: rgba(17, 19, 28, 0.9);
+      --surface-2: #171a26;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hi: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --indigo: #6366f1;
+      --cyan: #06b6d4;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --font: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, sans-serif;
+      --mono: "JetBrains Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 60% 45% at 15% -10%, rgba(99, 102, 241, 0.16), transparent),
+        radial-gradient(ellipse 50% 40% at 90% 10%, rgba(6, 182, 212, 0.12), transparent);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      user-select: none;
+    }
+    .sidebar {
+      width: 248px;
+      background: rgba(11, 13, 20, 0.95);
+      border-right: 1px solid var(--border);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--indigo), var(--cyan));
+      display: grid; place-items: center; font-weight: 800; font-size: 15px;
+      box-shadow: 0 8px 24px -6px rgba(99, 102, 241, 0.6);
+    }
+    .brand h1 { font-size: 15px; font-weight: 700; }
+    .brand p { font-size: 11px; color: var(--muted); }
+
+    .nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 11px;
+      padding: 11px 13px; border-radius: 13px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--muted); font-size: 13px; font-weight: 500;
+      cursor: pointer; text-align: left; transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); }
+    .nav-btn.active {
+      background: rgba(99, 102, 241, 0.16);
+      border-color: rgba(99, 102, 241, 0.34);
+      color: #fff; font-weight: 600;
+    }
+    .nav-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+    .device-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; font-size: 12px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    }
+    .pill-on { background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .pill-wait { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .main { flex: 1; padding: 26px 32px; max-width: 1120px; width: 100%; overflow-y: auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+    .topbar h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .topbar p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    .view { display: none; animation: fadeIn 0.16s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+    .grid-even { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px;
+      box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 14px; font-weight: 700; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; margin-bottom: 14px; }
+
+    .input, .textarea {
+      width: 100%; background: rgba(5, 6, 11, 0.85);
+      border: 1px solid var(--border-hi); border-radius: 12px;
+      padding: 11px 14px; color: var(--text); font-size: 13px;
+      font-family: var(--font); outline: none;
+    }
+    .input:focus, .textarea:focus { border-color: var(--indigo); }
+    .mono { font-family: var(--mono); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border-hi);
+      background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .btn:hover { background: #222638; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, var(--indigo), #4f46e5); border-color: rgba(129, 140, 248, 0.45); color: #fff; }
+    .btn-white { background: #fff; color: #07080d; border-color: #fff; }
+    .btn-danger { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.35); color: #fda4af; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 10px; }
+
+    .row { display: flex; gap: 10px; align-items: center; }
+    .row-wrap { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .tile-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .tile {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 10px; text-align: center;
+      cursor: pointer; color: var(--text); transition: all 0.15s ease;
+    }
+    .tile:hover { background: rgba(99, 102, 241, 0.14); border-color: rgba(99, 102, 241, 0.35); }
+    .tile span { display: block; font-size: 12px; font-weight: 600; }
+    .tile small { font-size: 10px; color: var(--muted); }
+
+    .log-box {
+      margin-top: 12px; padding: 11px 13px; border-radius: 12px;
+      background: rgba(5, 6, 11, 0.8); border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 12px; color: #38bdf8;
+    }
+    .feed-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+    .feed-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 12px;
+      background: rgba(5, 6, 11, 0.65); border: 1px solid var(--border); font-size: 12px;
+    }
+    .badge { padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .b-pc { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; }
+    .b-ph { background: rgba(6, 182, 212, 0.2); color: #67e8f9; }
+    .b-sys { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
+    .phone-pad {
+      width: 260px; margin: 0 auto;
+      background: rgba(5, 6, 11, 0.85);
+      border: 2px solid var(--border-hi);
+      border-radius: 26px; padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .swipe-zone {
+      height: 210px; border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed var(--border-hi);
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 16px; font-size: 12px; color: var(--muted);
+      cursor: crosshair;
+    }
+    .file-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: 12px;
+      background: rgba(5, 6, 11, 0.65); border: 1px solid var(--border); font-size: 12px;
+    }
+    #toast {
+      position: fixed; bottom: 22px; right: 24px;
+      background: #141724; border: 1px solid var(--border-hi); color: #fff;
+      padding: 11px 18px; border-radius: 14px; font-size: 13px; font-weight: 600;
+      transform: translateY(80px); opacity: 0; transition: all 0.22s ease; z-index: 9999;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">NL</div>
+      <div>
+        <h1>NikkiLink</h1>
+        <p>Windows 11 App</p>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-btn active" onclick="switchView('phone', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+        Phone Control
+      </button>
+      <button class="nav-btn" onclick="switchView('remote', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/></svg>
+        Phone Touch & Keys
+      </button>
+      <button class="nav-btn" onclick="switchView('airhub', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7Z"/></svg>
+        AirHub & Clipboard
+      </button>
+      <button class="nav-btn" onclick="switchView('ai', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        AI Eye & Laptop
+      </button>
+      <button class="nav-btn" onclick="switchView('settings', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        Settings
+      </button>
+    </nav>
+
+    <div class="device-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="color:var(--muted); font-weight:600;">Wi-Fi Auto-Link</span>
+        <span id="phonePill" class="pill pill-wait"><span class="dot"></span> Searching</span>
+      </div>
+      <div id="phoneMeta" style="font-weight:600;">Open NikkiLink on Phone</div>
+      <div id="accMeta" style="color:var(--dim); font-size:11px; margin-top:4px;">Same Wi-Fi connects automatically</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="pageTitle">Phone Control Center</h2>
+        <p id="pageSub">Auto-connected on your Wi-Fi — control your Android phone directly from your laptop.</p>
+      </div>
+      <div class="row">
+        <button class="btn btn-sm" onclick="toggleLock(true)">Lock PC</button>
+        <button class="btn btn-primary btn-sm" onclick="sendPhoneCmd('ring my phone')">Ring Phone</button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: PHONE CONTROL -->
+    <section id="view-phone" class="view active">
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-title">Send Command to Phone</div>
+            <div class="card-sub">Open apps, WhatsApp contacts, dial calls, Maps, or play YouTube on your phone</div>
+            <div class="row">
+              <input id="phoneCmd" class="input" placeholder="e.g. Message Father I reached, Play lofi on YouTube, Open Instagram..." onkeydown="if(event.key==='Enter') runPhoneInput()" />
+              <button class="btn btn-primary" onclick="runPhoneInput()">Send</button>
+            </div>
+            <div class="row-wrap" style="margin-top:10px;">
+              <button class="btn btn-sm" onclick="sendPhoneCmd('Play lofi beats on YouTube')">Play YouTube</button>
+              <button class="btn btn-sm" onclick="sendPhoneCmd('Message Father I reached safely')">WhatsApp Father</button>
+              <button class="btn btn-sm" onclick="sendPhoneCmd('Open Google Maps')">Open Maps</button>
+              <button class="btn btn-sm" onclick="sendPhoneCmd('Ring my phone')">Ring Phone</button>
+            </div>
+            <div id="phoneLog" class="log-box">Ready — Control your phone from here.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Quick Launch on Phone</div>
+            <div class="card-sub">1-click open on your connected phone</div>
+            <div class="tile-grid">
+              <button class="tile" onclick="sendPhoneCmd('Open WhatsApp')"><span>WhatsApp</span><small>Chat</small></button>
+              <button class="tile" onclick="sendPhoneCmd('Open YouTube')"><span>YouTube</span><small>Video</small></button>
+              <button class="tile" onclick="sendPhoneCmd('Open Instagram')"><span>Instagram</span><small>Social</small></button>
+              <button class="tile" onclick="sendPhoneCmd('Open Spotify')"><span>Spotify</span><small>Music</small></button>
+              <button class="tile" onclick="sendPhoneCmd('Open Camera')"><span>Camera</span><small>Photo</small></button>
+              <button class="tile" onclick="sendPhoneCmd('Open Gmail')"><span>Gmail</span><small>Mail</small></button>
+              <button class="tile" onclick="sendPhoneCmd('Open Chrome')"><span>Chrome</span><small>Web</small></button>
+              <button class="tile" onclick="sendPhoneCmd('Open Settings')"><span>Settings</span><small>System</small></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Live Sync Activity</div>
+          <div class="card-sub">Real-time PC ↔ Phone log</div>
+          <div id="activityFeed" class="feed-list">
+            <div class="feed-item"><span class="badge b-sys">SYS</span><span>Waiting for activity...</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: PHONE TOUCH & KEYS -->
+    <section id="view-remote" class="view">
+      <div class="grid-even">
+        <div class="card" style="text-align:center;">
+          <div class="card-title">Remote Phone Touchpad</div>
+          <div class="card-sub">Click to tap or drag to swipe (requires Accessibility ON in Phone App)</div>
+          <div class="phone-pad">
+            <div class="swipe-zone" id="phoneSwipeZone">Click to Tap Phone<br/>or Drag to Swipe / Scroll</div>
+            <div class="row" style="justify-content:center;">
+              <button class="btn btn-sm" onclick="phoneControl({type:'acc_key', action:'back'})">◀ Back</button>
+              <button class="btn btn-sm" onclick="phoneControl({type:'acc_key', action:'home'})">● Home</button>
+              <button class="btn btn-sm" onclick="phoneControl({type:'acc_key', action:'recents'})">■ Recents</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Type & Scroll on Phone</div>
+          <div class="card-sub">Send text directly into the active text box on your phone</div>
+          <div class="row" style="margin-bottom:14px;">
+            <input id="phoneTypeBox" class="input" placeholder="Type text into phone..." onkeydown="if(event.key==='Enter') typeOnPhone()" />
+            <button class="btn btn-white" onclick="typeOnPhone()">Type</button>
+          </div>
+          <div class="row-wrap">
+            <button class="btn btn-sm" onclick="phoneControl({type:'acc_swipe', x1:0.5, y1:0.75, x2:0.5, y2:0.25})">Scroll Down</button>
+            <button class="btn btn-sm" onclick="phoneControl({type:'acc_swipe', x1:0.5, y1:0.25, x2:0.5, y2:0.75})">Scroll Up</button>
+            <button class="btn btn-sm" onclick="phoneControl({type:'acc_key', action:'notifications'})">Notifications</button>
+            <button class="btn btn-sm" onclick="phoneControl({type:'acc_key', action:'power_dialog'})">Power Menu</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: AIRHUB -->
+    <section id="view-airhub" class="view">
+      <div class="grid-even">
+        <div class="card">
+          <div class="card-title">Two-Way Clipboard</div>
+          <div class="card-sub">Copy & paste instantly between Laptop and Phone</div>
+          <textarea id="clipBox" class="textarea" rows="6" placeholder="Paste text or links to send to your phone..."></textarea>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn btn-primary" style="flex:1;" onclick="pushClip()">Send to Phone</button>
+            <button class="btn" style="flex:1;" onclick="pullClip()">Pull Latest</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">AirHub File Drop</div>
+          <div class="card-sub">Shared folder: <span class="mono">Downloads/NikkiLink_Drop</span></div>
+          <label style="display:block; padding:22px; border:1.5px dashed var(--border-hi); border-radius:14px; text-align:center; cursor:pointer; margin-bottom:12px;">
+            <input type="file" id="pcFileInput" multiple style="display:none;" onchange="uploadFromPC()" />
+            <strong style="font-size:13px;">Click to beam files to Phone</strong>
+          </label>
+          <div id="filesList" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: AI & LAPTOP -->
+    <section id="view-ai" class="view">
+      <div class="grid-even">
+        <div class="card">
+          <div class="card-title">AI Screen Eye (Gemini)</div>
+          <div class="card-sub">Scans your laptop screen and solves questions or fixes code</div>
+          <div class="row" style="margin-bottom:10px;">
+            <input id="aiPrompt" class="input" placeholder="Optional prompt..." />
+            <button class="btn btn-primary" onclick="scanAI()">Scan</button>
+          </div>
+          <div id="aiAnswer" class="log-box" style="color:#e2e8f0; white-space:pre-wrap; max-height:260px; overflow-y:auto;">Tap Scan to analyze screen.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Laptop Smart Agent & Vault</div>
+          <div class="card-sub">Run Windows smart commands or lock your workstation</div>
+          <div class="row" style="margin-bottom:10px;">
+            <input id="pcCmd" class="input" placeholder="e.g. Open Notepad and write JEE Formulas" onkeydown="if(event.key==='Enter') runPcCmd()" />
+            <button class="btn btn-white" onclick="runPcCmd()">Run</button>
+          </div>
+          <div id="pcLog" class="log-box" style="margin-bottom:14px;">Ready</div>
+          <div class="row">
+            <button class="btn btn-danger" style="flex:1;" onclick="toggleLock(true)">Lock PC</button>
+            <button class="btn" style="flex:1;" onclick="toggleLock(false)">Unlock PC</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: SETTINGS -->
+    <section id="view-settings" class="view">
+      <div class="grid-even">
+        <div class="card">
+          <div class="card-title">Core Settings</div>
+          <div class="card-sub">Synced with both Windows and Android apps</div>
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <input id="setApiKey" type="password" class="input mono" placeholder="Gemini API Key (AIzaSy...)" />
+            <input id="setPasscode" class="input mono" placeholder="Workstation Lock PIN (default 2026)" />
+            <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">WhatsApp Quick Contacts</div>
+          <div class="card-sub">Include country code (e.g. 919876543210)</div>
+          <div class="row" style="margin-bottom:10px;">
+            <input id="cName" class="input" style="width:40%;" placeholder="father" />
+            <input id="cPhone" class="input mono" style="width:60%;" placeholder="919876543210" />
+          </div>
+          <button class="btn btn-white btn-sm" style="width:100%;" onclick="addContact()">+ Add Contact</button>
+          <div id="contactsList" style="display:flex; flex-direction:column; gap:8px; margin-top:12px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast">Ready</div>
+
+  <script>
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    const titles = {
+      phone: ['Phone Control Center', 'Auto-connected on your Wi-Fi — control your Android phone directly from your laptop.'],
+      remote: ['Phone Touch & Keys', 'Tap, swipe, type, and press navigation keys on your phone from your laptop.'],
+      airhub: ['AirHub & Clipboard', 'Two-way clipboard and instant file transfer over Wi-Fi.'],
+      ai: ['AI Screen Eye & Laptop', 'Analyze your laptop screen with Gemini or run smart desktop commands.'],
+      settings: ['Settings & Contacts', 'Configure Gemini API key, Lock PIN, and quick contacts.']
+    };
+
+    function switchView(name, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('pageTitle').textContent = titles[name][0];
+      document.getElementById('pageSub').textContent = titles[name][1];
+      if (name === 'airhub') loadFiles();
+      if (name === 'settings') loadSettings();
+    }
+
+    function connectWs() {
+      const ws = new WebSocket(`ws://${location.host}/ws?role=pc_ui`);
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'clipboard') {
+          document.getElementById('clipBox').value = msg.text || '';
+          toast('Clipboard synced from Phone');
+        }
+        if (msg.type === 'state') applyState(msg.data);
+      };
+      ws.onclose = () => setTimeout(connectWs, 1500);
+    }
+    connectWs();
+
+    function applyState(s) {
+      const pill = document.getElementById('phonePill');
+      if (s.phone_connected) {
+        pill.className = 'pill pill-on';
+        pill.innerHTML = '<span class="dot"></span> Connected';
+        const bat = s.phone_info.battery != null ? ` • ${s.phone_info.battery}%` : '';
+        document.getElementById('phoneMeta').textContent = (s.phone_info.name || 'Android Phone') + bat;
+        document.getElementById('accMeta').textContent = s.phone_info.accessibility
+          ? 'Accessibility Control: ON'
+          : 'Tap Allow Control in Phone App for touch/keys';
+      } else {
+        pill.className = 'pill pill-wait';
+        pill.innerHTML = '<span class="dot"></span> Searching';
+        document.getElementById('phoneMeta').textContent = 'Open NikkiLink on Phone';
+        document.getElementById('accMeta').textContent = `Laptop Wi-Fi IP: ${s.local_ip}`;
+      }
+      document.getElementById('phoneLog').textContent = s.phone_agent_log;
+      document.getElementById('pcLog').textContent = s.pc_agent_log;
+      document.getElementById('aiAnswer').textContent = s.vision_answer;
+
+      const feed = document.getElementById('activityFeed');
+      if (s.activity_feed && s.activity_feed.length) {
+        feed.innerHTML = s.activity_feed.map(i => {
+          const cls = i.direction === 'pc->phone' ? 'b-pc' : (i.direction === 'phone->pc' ? 'b-ph' : 'b-sys');
+          const lbl = i.direction === 'pc->phone' ? 'PC → PH' : (i.direction === 'phone->pc' ? 'PH → PC' : 'SYS');
+          return `<div class="feed-item"><span class="badge ${cls}">${lbl}</span><span style="flex:1;">${i.message}</span><span class="mono" style="color:var(--dim); font-size:11px;">${i.time}</span></div>`;
+        }).join('');
+      }
+    }
+
+    async function runPhoneInput() {
+      const inp = document.getElementById('phoneCmd');
+      const cmd = inp.value.trim();
+      if (!cmd) return;
+      inp.value = '';
+      await sendPhoneCmd(cmd);
+    }
+
+    async function sendPhoneCmd(command) {
+      await fetch('/api/phone/cmd', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({command}) });
+      toast('Sent to Phone');
+    }
+
+    async function phoneControl(payload) {
+      await fetch('/api/phone/control', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+    }
+
+    async function typeOnPhone() {
+      const inp = document.getElementById('phoneTypeBox');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      await phoneControl({type: 'acc_type', text});
+      toast('Typed on Phone');
+    }
+
+    const zone = document.getElementById('phoneSwipeZone');
+    let dragStart = null;
+    zone.addEventListener('mousedown', e => {
+      const r = zone.getBoundingClientRect();
+      dragStart = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    });
+    zone.addEventListener('mouseup', e => {
+      if (!dragStart) return;
+      const r = zone.getBoundingClientRect();
+      const end = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+      const dist = Math.hypot(end.x - dragStart.x, end.y - dragStart.y);
+      if (dist < 0.04) phoneControl({type: 'acc_tap', x: end.x, y: end.y});
+      else phoneControl({type: 'acc_swipe', x1: dragStart.x, y1: dragStart.y, x2: end.x, y2: end.y});
+      dragStart = null;
+    });
+
+    async function pushClip() {
+      const text = document.getElementById('clipBox').value;
+      await fetch('/api/clipboard', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text, target: 'phone'}) });
+      toast('Sent to Phone Clipboard');
+    }
+    async function pullClip() {
+      const res = await fetch('/api/clipboard');
+      const d = await res.json();
+      document.getElementById('clipBox').value = d.text || '';
+    }
+
+    async function uploadFromPC() {
+      const files = document.getElementById('pcFileInput').files;
+      if (!files.length) return;
+      const fd = new FormData();
+      fd.append('push_to_phone', '1');
+      for (const f of files) fd.append('files', f);
+      await fetch('/api/upload', { method: 'POST', body: fd });
+      toast('Beamed to Phone!');
+      loadFiles();
+    }
+
+    async function loadFiles() {
+      const res = await fetch('/api/files');
+      const d = await res.json();
+      document.getElementById('filesList').innerHTML = (d.files || []).map(f => `
+        <div class="file-row">
+          <span><strong>${f.name}</strong> <span style="color:var(--muted);">(${f.size_kb} KB)</span></span>
+          <a class="btn btn-white btn-sm" style="text-decoration:none;" href="/api/download/${encodeURIComponent(f.name)}" download>Get</a>
+        </div>
+      `).join('');
+    }
+
+    async function scanAI() {
+      const prompt = document.getElementById('aiPrompt').value.trim();
+      await fetch('/api/vision_solve', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt}) });
+    }
+    async function runPcCmd() {
+      const inp = document.getElementById('pcCmd');
+      const command = inp.value.trim();
+      if (!command) return;
+      inp.value = '';
+      await fetch('/api/pc/cmd', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({command}) });
+    }
+    async function toggleLock(lock) {
+      await fetch(lock ? '/api/pc/lock' : '/api/pc/unlock', { method: 'POST' });
+    }
+
+    async function loadSettings() {
+      const res = await fetch('/api/settings');
+      const d = await res.json();
+      document.getElementById('setApiKey').value = d.gemini_api_key || '';
+      document.getElementById('setPasscode').value = d.passcode || '2026';
+      document.getElementById('contactsList').innerHTML = Object.entries(d.contacts || {}).map(([k, v]) => `
+        <div class="file-row">
+          <span><strong style="text-transform:capitalize;">${k}</strong> <span class="mono" style="color:var(--muted);">${v}</span></span>
+          <button class="btn btn-danger btn-sm" onclick="delContact('${k}')">Remove</button>
+        </div>
+      `).join('');
+    }
+    async function saveSettings() {
+      await fetch('/api/settings', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          gemini_api_key: document.getElementById('setApiKey').value.trim(),
+          passcode: document.getElementById('setPasscode').value.trim()
+        })
+      });
+      toast('Settings saved');
+    }
+    async function addContact() {
+      const contact_name = document.getElementById('cName').value.trim();
+      const contact_phone = document.getElementById('cPhone').value.trim();
+      if (!contact_name || !contact_phone) return;
+      await fetch('/api/settings', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({contact_name, contact_phone}) });
+      document.getElementById('cName').value = ''; document.getElementById('cPhone').value = '';
+      loadSettings();
+    }
+    async function delContact(name) {
+      await fetch('/api/settings', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({delete_contact: name}) });
+      loadSettings();
+    }
+  </script>
+</body>
+</html>

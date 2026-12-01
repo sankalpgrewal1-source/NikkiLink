@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.NikkiLink" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#07080D</item>
+        <item name="android:navigationBarColor">#0D0F18</item>
+        <item name="android:windowBackground">#07080D</item>
+    </style>
+</resources>
